@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit } from "@angular/core";
+import { Component, computed, DestroyRef, inject, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { TuiButton, TuiInput, TuiTextfield, TuiTitle } from "@taiga-ui/core";
 import {
@@ -26,6 +26,8 @@ import {
   TuiStringifyPipe,
 } from "@taiga-ui/kit";
 import { Store } from "@ngrx/store";
+import { currencyCodes, parseAmount, amountEntryText, normalizeTags } from "../../core/models/currency";
+import { selectAppSettings } from "../../state/app-settings/app-settings.selector";
 import {
   addTransaction,
   addTransactionSuccess,
@@ -36,6 +38,7 @@ import {
   AddTransaction,
   Category,
   CategoryAssignment,
+  Subcategory,
   Transaction,
   TransactionType,
 } from "../../core/models/models";
@@ -52,12 +55,13 @@ import {
   switchMap,
   take,
 } from "rxjs";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { Actions, ofType } from "@ngrx/effects";
 import { AsyncPipe } from "@angular/common";
 import {
   selectCategoriesByType,
   selectCategoryById,
+  selectSubcategories,
 } from "../../state/categories/categories.selector";
 
 @Component({
@@ -98,18 +102,22 @@ export class NewTransaction implements OnInit {
   protected readonly transactionId = this.route.snapshot.paramMap.get("id");
   protected readonly isEditMode = this.transactionId !== null;
 
+  protected readonly currencyCodes = currencyCodes;
   protected readonly amountMask: MaskitoOptions = {
-    mask: /^\d*(?:[.,]\d{0,2})?$/,
+    mask: /^\d*(?:[.,]\d{0,4})?$/,
   };
   protected readonly form = new FormGroup({
     amount: new FormControl("", {
       nonNullable: true,
       validators: [
         Validators.required,
-        Validators.pattern(/^\d+(?:[.,]\d{1,2})?$/),
+        Validators.pattern(/^\d+(?:[.,]\d{1,4})?$/),
       ],
     }),
+    currencyCode: new FormControl(this.store.selectSignal(selectAppSettings)().currency || "EUR", { nonNullable: true }),
     category: new FormControl<Category | null>(null),
+    subcategory: new FormControl<Subcategory | null>(null),
+    tags: new FormControl("", { nonNullable: true }),
     occurred: new FormControl<TuiDay>(TuiDay.currentLocal(), {
       nonNullable: true,
       validators: Validators.required,
@@ -134,7 +142,27 @@ export class NewTransaction implements OnInit {
     ),
   );
 
+  private readonly subcategories = this.store.selectSignal(selectSubcategories);
+  private readonly selectedCategory = toSignal(this.form.controls.category.valueChanges.pipe(startWith(this.form.controls.category.value)));
+  protected readonly matchingSubcategories = computed(() => this.subcategories().filter((item) => item.categoryId === this.selectedCategory()?.id));
+
   ngOnInit(): void {
+    this.form.controls.category.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((category) => {
+      if (this.form.controls.subcategory.value?.categoryId !== category?.id) {
+        this.form.controls.subcategory.reset();
+      }
+    });
+
+    const amountControl = this.form.controls.amount;
+    amountControl.addValidators((control) =>
+      parseAmount(control.value, this.form.controls.currencyCode.value) === null
+        ? { invalidAmount: true }
+        : null,
+    );
+    amountControl.updateValueAndValidity();
+    this.form.controls.currencyCode.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => amountControl.updateValueAndValidity());
     // close on transaction creation/edit
     this.actions$
       .pipe(
@@ -201,11 +229,14 @@ export class NewTransaction implements OnInit {
     const [year, month, day] = transaction.occurredOn.split("-").map(Number);
 
     this.form.setValue({
-      amount: (transaction.amountInCents / 100).toFixed(2),
+      amount: amountEntryText(transaction.amountInCents, transaction.currencyCode),
+      currencyCode: transaction.currencyCode,
+      tags: transaction.tags.join(" "),
       occurred: new TuiDay(year, month - 1, day),
-      category: category,
-      description: transaction.description,
       type: transaction.type,
+      category: category,
+      subcategory: this.subcategories().find((item) => item.id === transaction.subcategoryId && item.categoryId === category?.id) ?? null,
+      description: transaction.description,
     });
   }
 
@@ -230,11 +261,9 @@ export class NewTransaction implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const rawAmount = this.form.controls.amount.value.trim();
-    const normalizedAmount = rawAmount.replace(",", ".");
-    const amount = Number(normalizedAmount);
+    const amount = parseAmount(this.form.controls.amount.value, this.form.controls.currencyCode.value);
 
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (amount === null) {
       this.form.controls.amount.setErrors({ invalidAmount: true });
       return;
     }
@@ -256,7 +285,10 @@ export class NewTransaction implements OnInit {
 
     const transaction: AddTransaction = {
       category,
-      amountInCents: Math.round(amount * 100),
+      amountInCents: amount,
+      currencyCode: this.form.controls.currencyCode.value,
+      subcategoryId: this.form.controls.subcategory.value?.id ?? null,
+      tags: normalizeTags([this.form.controls.tags.value]),
       description: this.form.value.description ?? "",
       occurredOn: occurredOn,
       type: this.form.value.type!,

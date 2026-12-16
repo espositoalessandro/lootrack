@@ -15,6 +15,7 @@ import {
 export class DexiePersistenceProvider implements PersistenceProvider {
   readonly transactions = new DexieEntityRepository(lootrackDb.transactions);
   readonly categories = new DexieEntityRepository(lootrackDb.categories);
+  readonly subcategories = new DexieEntityRepository(lootrackDb.subcategories);
   readonly appSettings = new DexieEntityRepository(lootrackDb.appSettings);
   readonly syncTargets = new DexieEntityRepository(lootrackDb.syncTargets);
 
@@ -41,6 +42,9 @@ export class DexiePersistenceProvider implements PersistenceProvider {
 
       case "categories":
         return lootrackDb.categories;
+
+      case "subcategories":
+        return lootrackDb.subcategories;
 
       case "appSettings":
         return lootrackDb.appSettings;

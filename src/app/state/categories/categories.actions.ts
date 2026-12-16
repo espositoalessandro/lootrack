@@ -3,6 +3,7 @@ import { createAction, props } from "@ngrx/store";
 import type {
   AddCategory,
   Category,
+  Subcategory,
   Transaction,
   UpdateCategory,
 } from "../../core/models/models";
@@ -13,7 +14,7 @@ export const loadCategories = createAction("[Categories] Load Requested");
 
 export const loadCategoriesSuccess = createAction(
   "[Categories Database] Load Succeeded",
-  props<{ categories: Category[] }>(),
+  props<{ categories: Category[]; subcategories: Subcategory[] }>(),
 );
 
 export const loadCategoriesFailure = createAction(
@@ -35,7 +36,7 @@ export const addCategory = createAction(
 
 export const addCategorySuccess = createAction(
   "[Categories Database] Add Succeeded",
-  props<{ category: Category; transactions?: Transaction[] }>(),
+  props<{ category: Category; subcategories: Subcategory[]; transactions?: Transaction[] }>(),
 );
 
 export const addCategoryFailure = createAction(
@@ -74,6 +75,7 @@ export const updateCategorySuccess = createAction(
   "[Categories Database] Update Succeeded",
   props<{
     updatedCategory: Category;
+    subcategories: Subcategory[];
     transactions?: Transaction[];
   }>(),
 );

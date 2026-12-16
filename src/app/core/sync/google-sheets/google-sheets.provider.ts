@@ -21,11 +21,13 @@ export class GoogleSheetsProvider implements SyncProvider {
   }
 
   async connect(): Promise<void> {
+    this.requireCompatibleSchema();
     const accessToken = await this.authorization.getAccessToken();
     await this.targetService.ensureTarget(accessToken);
   }
 
   async pull(): Promise<RemoteSyncSnapshot> {
+    this.requireCompatibleSchema();
     const accessToken = await this.authorization.getAccessToken();
     const target = await this.targetService.requireTarget();
 
@@ -36,6 +38,7 @@ export class GoogleSheetsProvider implements SyncProvider {
   }
 
   async push(request: SyncPushRequest): Promise<SyncPushResult> {
+    this.requireCompatibleSchema();
     const accessToken = await this.authorization.getAccessToken();
 
     const target = await this.targetService.requireTarget();
@@ -52,6 +55,10 @@ export class GoogleSheetsProvider implements SyncProvider {
   }
 
   isConnected(): boolean {
-    return this.authorization.hasValidAccessToken();
+    return false;
+  }
+
+  private requireCompatibleSchema(): void {
+    throw new Error("Synchronization is temporarily disabled while Lootrack upgrades to spreadsheet schema v6. Local changes are preserved.");
   }
 }

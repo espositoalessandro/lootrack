@@ -71,12 +71,13 @@
       <header class="month-header">
         <h2 class="month-title">{{ month.label }}</h2>
 
-        <strong
-          class="month-total"
-          [attr.data-positive]="month.netInCents >= 0"
-        >
-          {{ month.netInCents | amount | currency: settings().currency }}
-        </strong>
+        <div class="flex flex-col items-end gap-1">
+          @for (total of month.totals; track total.currencyCode) {
+          <strong class="month-total" [attr.data-positive]="total.amount >= 0">
+            {{ total.amount | amount: total.currencyCode | currency: total.currencyCode }}
+          </strong>
+          }
+        </div>
       </header>
 
       <div class="day-list">
@@ -108,7 +109,11 @@
 
                   <span class="transaction-meta">
                     {{ item.categoryName }}
+                    @if (item.subcategoryName) { · {{ item.subcategoryName }} }
                   </span>
+                  @if (item.transaction.tags.length) {
+                  <span class="transaction-meta">{{ item.transaction.tags.join(" · ") }}</span>
+                  }
                 </span>
 
                 <strong
@@ -116,8 +121,8 @@
                   [attr.data-type]="item.transaction.type"
                 >
                   {{ item.transaction.type === "income" ? "+" : "−" }}{{
-                  item.transaction.amountInCents | amount | currency:
-                  settings().currency }}
+                  item.transaction.amountInCents | amount: item.transaction.currencyCode | currency:
+                  item.transaction.currencyCode }}
                 </strong>
 
                 <tui-icon

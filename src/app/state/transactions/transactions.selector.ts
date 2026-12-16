@@ -33,7 +33,7 @@ export const selectTransactionWithNoCategory = () =>
 export const selectNetTotalByMonth = (month: string) =>
   createSelector(selectTransactions, (transactions) =>
     transactions
-      .filter((transaction) => transaction.occurredOn.startsWith(month))
+      .filter((transaction) => transaction.currencyCode === "EUR" && transaction.occurredOn.startsWith(month))
       .reduce(
         (total, transaction) =>
           total +
@@ -50,7 +50,7 @@ export const selectTotalsByMonth = (month: string) =>
     let totalExpense = 0;
 
     for (const transaction of transactions) {
-      if (!transaction.occurredOn.startsWith(month)) {
+      if (transaction.currencyCode !== "EUR" || !transaction.occurredOn.startsWith(month)) {
         continue;
       }
 

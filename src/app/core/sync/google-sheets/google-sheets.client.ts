@@ -396,6 +396,9 @@ export class GoogleSheetsClient {
   }
 
   private recordFromMutation(mutation: SyncMutation): RemoteSyncRecord {
+    if (mutation.entityType === "subcategory") {
+      throw new GoogleSheetsDataError("Subcategories require the new spreadsheet schema");
+    }
     const context = `${mutation.entityType} mutation ` + mutation.mutationId;
 
     const entity =
@@ -725,6 +728,9 @@ export class GoogleSheetsClient {
         id: this.readRequiredString(row, 0, context, "id"),
         type,
         amountInCents: this.readInteger(row, 2, context, "amountInCents", 0),
+        currencyCode: "EUR",
+        subcategoryId: null,
+        tags: [],
         description: this.readStringOrEmpty(row, 3, context, "description"),
         occurredOn: this.readRequiredString(row, 4, context, "occurredOn"),
         categoryId: this.readNullableString(row, 5, context, "categoryId"),
@@ -759,6 +765,7 @@ export class GoogleSheetsClient {
         id: this.readRequiredString(row, 0, context, "id"),
         type: this.readTransactionType(row, 1, context),
         name: this.readRequiredString(row, 2, context, "name"),
+        note: "",
         createdAt: this.readRequiredString(row, 3, context, "createdAt"),
         updatedAt: this.readRequiredString(row, 4, context, "updatedAt"),
         deletedAt: this.readNullableString(row, 5, context, "deletedAt"),

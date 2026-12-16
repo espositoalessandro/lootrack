@@ -12,6 +12,7 @@ import {
   TransactionType,
   UpdateTransaction,
 } from "../models/models";
+import { currencyDigits, normalizeTags } from "../models/currency";
 import { createMutation } from "../sync/mutation";
 import {
   InvalidCategoryReferenceError,
@@ -39,11 +40,11 @@ export class TransactionService {
   add(input: AddTransaction): Observable<Transaction> {
     return this.persistenceProvider.doTransaction(
       "readwrite",
-      ["categories", "transactions", "mutations"],
+      ["categories", "subcategories", "transactions", "mutations"],
       (db) => {
         const categoryId = this.resolveCategoryId(input.category);
 
-        return this.validateCategoryReference(db, categoryId, input.type).pipe(
+        return this.validateReferences(db, categoryId, input).pipe(
           switchMap(() => {
             const now = new Date().toISOString();
 
@@ -52,6 +53,9 @@ export class TransactionService {
               type: input.type,
               amountInCents: input.amountInCents,
               description: input.description,
+              currencyCode: input.currencyCode,
+              subcategoryId: input.subcategoryId,
+              tags: normalizeTags(input.tags),
               occurredOn: input.occurredOn,
               categoryId,
               createdAt: now,
@@ -80,13 +84,13 @@ export class TransactionService {
   update(id: string, changes: UpdateTransaction): Observable<Transaction> {
     return this.persistenceProvider.doTransaction(
       "readwrite",
-      ["categories", "transactions", "mutations"],
+      ["categories", "subcategories", "transactions", "mutations"],
       (db): Observable<Transaction> => {
         const categoryId = this.resolveCategoryId(changes.category);
 
         return this.getByIdFrom(db, id).pipe(
           switchMap((existing) =>
-            this.validateCategoryReference(db, categoryId, changes.type).pipe(
+            this.validateReferences(db, categoryId, changes).pipe(
               switchMap(() => {
                 const now = new Date().toISOString();
                 const updatedTransaction: Omit<
@@ -97,6 +101,9 @@ export class TransactionService {
                   type: changes.type,
                   amountInCents: changes.amountInCents,
                   description: changes.description,
+                  currencyCode: changes.currencyCode,
+                  subcategoryId: changes.subcategoryId,
+                  tags: normalizeTags(changes.tags),
                   occurredOn: changes.occurredOn,
                   categoryId,
                   createdAt: existing.createdAt,
@@ -137,6 +144,9 @@ export class TransactionService {
               type: existing.type,
               amountInCents: existing.amountInCents,
               description: existing.description,
+              currencyCode: existing.currencyCode,
+              subcategoryId: existing.subcategoryId,
+              tags: existing.tags,
               occurredOn: existing.occurredOn,
               categoryId: existing.categoryId,
               createdAt: existing.createdAt,
@@ -186,6 +196,29 @@ export class TransactionService {
       default:
         throw new InvalidTransactionError("Invalid category assignment");
     }
+  }
+
+  private validateReferences(
+    db: PersistenceContext,
+    categoryId: string | null,
+    input: AddTransaction,
+  ): Observable<void> {
+    if (currencyDigits(input.currencyCode) === null || !Number.isSafeInteger(input.amountInCents) || input.amountInCents <= 0 || input.amountInCents > 999_999_999_999_999) {
+      throw new InvalidTransactionError("Invalid amount or currency");
+    }
+
+    return this.validateCategoryReference(db, categoryId, input.type).pipe(
+      switchMap(() => {
+        if (input.subcategoryId === null) return of(undefined);
+        return db.subcategories.get(input.subcategoryId).pipe(
+          map((subcategory) => {
+            if (!subcategory || subcategory.deletedAt !== null || subcategory.categoryId !== categoryId) {
+              throw new InvalidTransactionError("Invalid subcategory assignment");
+            }
+          }),
+        );
+      }),
+    );
   }
 
   private validateCategoryReference(

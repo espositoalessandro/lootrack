@@ -4,6 +4,7 @@ import { Observable } from "rxjs";
 import {
   AppSettings,
   Category,
+  Subcategory,
   SyncMutation,
   SyncTarget,
   Transaction,
@@ -33,6 +34,7 @@ export interface PersistenceStore<T, K> {
 export interface PersistenceContext {
   transactions: PersistenceStore<Transaction, Transaction["id"]>;
   categories: PersistenceStore<Category, Category["id"]>;
+  subcategories: PersistenceStore<Subcategory, Subcategory["id"]>;
   appSettings: PersistenceStore<AppSettings, AppSettings["id"]>;
   syncTargets: PersistenceStore<SyncTarget, SyncTarget["id"]>;
   mutations: MutationPersistenceStore;

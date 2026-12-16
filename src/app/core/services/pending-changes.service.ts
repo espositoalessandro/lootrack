@@ -52,6 +52,7 @@ export class PendingChangesService {
         groups.set(key, group);
       }
 
+      group.entity = diff.after;
       group.changes.push({
         kind: diff.kind,
         createdAt: mutation.createdAt,

@@ -2,6 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
 import {
   catchError,
+  forkJoin,
   concatMap,
   EMPTY,
   exhaustMap,
@@ -43,9 +44,9 @@ export class CategoriesEffects {
       ofType(loadCategories),
 
       switchMap(() =>
-        this.categoryService.getAllActive().pipe(
-          map((categories) =>
-            loadCategoriesSuccess({ categories: [...categories] }),
+        forkJoin({ categories: this.categoryService.getAllActive(), subcategories: this.categoryService.getAllSubcategories() }).pipe(
+          map(({ categories, subcategories }) =>
+            loadCategoriesSuccess({ categories: [...categories], subcategories: [...subcategories] }),
           ),
 
           catchError((error: unknown) =>
@@ -73,6 +74,7 @@ export class CategoriesEffects {
             addCategorySuccess({
               category: result.category,
               transactions: result.transactions,
+              subcategories: result.subcategories,
             }),
           ),
 
@@ -140,6 +142,7 @@ export class CategoriesEffects {
             updateCategorySuccess({
               updatedCategory: result.category,
               transactions: result.transactions,
+              subcategories: result.subcategories,
             }),
           ),
 

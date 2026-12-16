@@ -27,8 +27,7 @@
           <strong> {{ conflictTitle(conflict) }} </strong>
 
           <span>
-            {{ conflict.entityType === "transaction" ? "Transaction" :
-            "Category" }}
+            {{ conflict.entityType === "transaction" ? "Transaction" : conflict.entityType === "subcategory" ? "Subcategory" : "Category" }}
           </span>
         </div>
       </header>

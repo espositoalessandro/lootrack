@@ -10,6 +10,14 @@
     </h1>
   </div>
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+    <label class="flex items-center justify-between gap-3">
+      <span>Currency</span>
+      <select class="rounded-lg border border-(--tui-border-normal) bg-(--tui-background-base) p-2" formControlName="currencyCode">
+        @for (code of currencyCodes; track code) {
+        <option [value]="code">{{ code }}</option>
+        }
+      </select>
+    </label>
     <tui-textfield tuiAnimated>
       <label for="amount-input" tuiLabel>
         {{ 'newTransaction.amount' | transloco }}</label
@@ -25,6 +33,9 @@
         [placeholder]="'newTransaction.amountPlaceholder' | transloco"
       />
     </tui-textfield>
+    @if (form.controls.amount.touched && form.controls.amount.hasError("invalidAmount")) {
+    <p class="text-sm text-(--tui-status-negative)">Enter a positive amount with the correct decimal places for the selected currency.</p>
+    }
     @let categoryStringify = "name" | tuiStringify;
     <tui-textfield
       tuiChevron
@@ -44,6 +55,14 @@
       />
     </tui-textfield>
 
+    @if (form.controls.category.value) {
+    <button tuiButton type="button" appearance="secondary" size="s" (click)="form.controls.category.reset()">Clear category</button>
+    <tui-textfield tuiChevron [tuiDropdownSheet]="'Subcategory'" [stringify]="categoryStringify">
+      <input tuiSelect formControlName="subcategory" placeholder="Subcategory" />
+      <tui-data-list-wrapper *tuiDropdown [items]="matchingSubcategories()" [itemContent]="categoryStringify | tuiStringifyContent" />
+    </tui-textfield>
+    <button tuiButton type="button" appearance="secondary" size="s" (click)="form.controls.subcategory.reset()">Clear subcategory</button>
+    }
     <tui-textfield tuiAnimated>
       <label for="description-input" tuiLabel>
         {{ 'newTransaction.description' | transloco }}</label
@@ -88,6 +107,10 @@
         {{ 'newTransaction.income' | transloco }}
       </label>
     </tui-segmented>
+    <tui-textfield tuiAnimated>
+      <label for="tags-input" tuiLabel>Tags (space separated)</label>
+      <input id="tags-input" tuiInput formControlName="tags" type="text" autocomplete="off" />
+    </tui-textfield>
     <footer tuiFloatingContainer class="footer">
       <button size="m" tuiButton type="submit" [disabled]="form.invalid">
         {{ (isEditMode ? "buttons.confirmEdit" : "buttons.add") | transloco }}

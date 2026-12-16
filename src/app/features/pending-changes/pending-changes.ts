@@ -14,6 +14,7 @@ import {
   PendingEntityChanges,
   RemoteEntity,
   SyncConflictCandidate,
+  SyncEntityType,
   Transaction,
 } from "../../core/models/models";
 import { selectCategory } from "../../state/categories/categories.selector";
@@ -33,7 +34,7 @@ interface PendingChangeView {
 }
 
 interface PendingItemView {
-  entityType: "transaction" | "category";
+  entityType: SyncEntityType;
   entityId: string;
   title: string;
   subtitle: string;
@@ -100,6 +101,17 @@ export class PendingChanges {
           after: this.categoryName(field.after as string | null),
         };
 
+      case "currencyCode":
+      case "subcategoryId":
+      case "tags":
+      case "note":
+      case "name":
+        return {
+          label: field.field === "subcategoryId" ? "Subcategory" : field.field === "currencyCode" ? "Currency" : field.field,
+          before: String(field.before ?? "None"),
+          after: String(field.after ?? "None"),
+        };
+
       case "type":
         return {
           label: "Type",
@@ -137,7 +149,10 @@ export class PendingChanges {
             },
         ),
       })),
-      title: this.transactionTitle(pending.entity as Transaction),
+      title: pending.entityType === "transaction"
+        ? this.transactionTitle(pending.entity as Transaction)
+        : (pending.entity as Category).name,
+      subtitle: pending.entityType === "subcategory" ? "Subcategory" : pending.entityType === "category" ? "Category" : "Transaction",
       entityId: pending.entityId,
       entityType: pending.entityType,
     } as PendingItemView;

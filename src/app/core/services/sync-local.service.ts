@@ -3,6 +3,8 @@ import { forkJoin, map, Observable, switchMap } from "rxjs";
 
 import {
   Category,
+  Subcategory,
+  SyncEntityType,
   LocalSyncChanges,
   LocalSyncSnapshot,
   RemoteEntity,
@@ -19,11 +21,12 @@ export class SyncLocalService {
   getSnapshot(): Observable<LocalSyncSnapshot> {
     return this.persistenceProvider.doTransaction(
       "read",
-      ["transactions", "categories", "mutations"],
+      ["transactions", "categories", "subcategories", "mutations"],
       (db) =>
         forkJoin({
           transactions: db.transactions.getAll(),
           categories: db.categories.getAll(),
+          subcategories: db.subcategories.getAll(),
           mutations: db.mutations.getPending(),
         }),
     );
@@ -32,7 +35,7 @@ export class SyncLocalService {
   applyChanges(changes: LocalSyncChanges): Observable<void> {
     return this.persistenceProvider.doTransaction(
       "readwrite",
-      ["transactions", "categories", "mutations"],
+      ["transactions", "categories", "subcategories", "mutations"],
       (db) =>
         db.mutations.removeByIds(changes.mutationIdsToAcknowledge).pipe(
           switchMap(() => db.mutations.getPending()),
@@ -41,9 +44,10 @@ export class SyncLocalService {
             this.buildApplyPlan(changes.remoteRecords, remainingMutations),
           ),
 
-          switchMap(({ transactions, categories }) =>
+          switchMap(({ transactions, categories, subcategories }) =>
             db.transactions.putMany(transactions).pipe(
               switchMap(() => db.categories.putMany(categories)),
+              switchMap(() => db.subcategories.putMany(subcategories)),
               map(() => undefined),
             ),
           ),
@@ -57,6 +61,7 @@ export class SyncLocalService {
   ): {
     transactions: Transaction[];
     categories: Category[];
+    subcategories: Subcategory[];
   } {
     const pendingEntities = new Set(
       remainingMutations.map((mutation) =>
@@ -68,6 +73,7 @@ export class SyncLocalService {
 
     const transactions: Transaction[] = [];
     const categories: Category[] = [];
+    const subcategories: Subcategory[] = [];
 
     for (const record of remoteRecords) {
       const key = this.entityKey(record.entityType, record.entityId);
@@ -94,12 +100,17 @@ export class SyncLocalService {
         case "category":
           categories.push(entity as Category);
           break;
+
+        case "subcategory":
+          subcategories.push(entity as Subcategory);
+          break;
       }
     }
 
     return {
       transactions,
       categories,
+      subcategories,
     };
   }
 
@@ -146,7 +157,7 @@ export class SyncLocalService {
   }
 
   private entityKey(
-    entityType: "transaction" | "category",
+    entityType: SyncEntityType,
     entityId: string,
   ): string {
     return `${entityType}:${entityId}`;

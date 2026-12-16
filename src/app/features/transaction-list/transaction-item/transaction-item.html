@@ -9,7 +9,7 @@
       ? 'var(--tui-status-positive)'
       : 'var(--tui-status-negative)'"
   >
-    {{transaction().amountInCents | amount | currency: "EUR"}}
+    {{transaction().amountInCents | amount: transaction().currencyCode | currency: transaction().currencyCode}}
   </button>
   @if (transaction().categoryId) {
   <div class="col-span-3 flex justify-end">

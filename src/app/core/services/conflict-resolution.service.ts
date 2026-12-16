@@ -1,7 +1,7 @@
 import { inject, Service } from "@angular/core";
 import { map, Observable, switchMap } from "rxjs";
 
-import { Entity, SyncConflictCandidate, SyncMetadata } from "../models/models";
+import { Entity, SyncConflictCandidate, SyncMetadata, SyncEntityType } from "../models/models";
 import {
   PERSISTENCE_PROVIDER,
   PersistenceContext,
@@ -21,7 +21,7 @@ export class ConflictResolutionService {
   ): Observable<void> {
     return this.persistenceProvider.doTransaction(
       "readwrite",
-      ["transactions", "categories", "mutations"],
+      ["transactions", "categories", "subcategories", "mutations"],
       (db) =>
         db.mutations.getPending().pipe(
           map((mutations) =>
@@ -70,6 +70,8 @@ export class ConflictResolutionService {
 
       case "category":
         return this.rebaseLocal(db, db.categories, conflict, "category");
+      case "subcategory":
+        return this.rebaseLocal(db, db.subcategories, conflict, "subcategory");
     }
   }
 
@@ -77,7 +79,7 @@ export class ConflictResolutionService {
     db: PersistenceContext,
     store: PersistenceStore<T, string>,
     conflict: SyncConflictCandidate,
-    entityType: "transaction" | "category",
+    entityType: SyncEntityType,
   ): Observable<void> {
     return store.get(conflict.entityId).pipe(
       switchMap((currentLocal) => {
@@ -121,6 +123,8 @@ export class ConflictResolutionService {
         return db.transactions as unknown as PersistenceStore<T, string>;
       case "category":
         return db.categories as unknown as PersistenceStore<T, string>;
+      case "subcategory":
+        return db.subcategories as unknown as PersistenceStore<T, string>;
       default:
         throw new Error(`Unknown entity type: ${conflict.entityType}`);
     }

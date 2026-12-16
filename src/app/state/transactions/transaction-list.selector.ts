@@ -2,7 +2,7 @@ import { createSelector } from "@ngrx/store";
 
 import type { Transaction, TransactionType } from "../../core/models/models";
 import { selectAppSettings } from "../app-settings/app-settings.selector";
-import { selectCategory } from "../categories/categories.selector";
+import { selectCategory, selectSubcategories } from "../categories/categories.selector";
 import { selectTransactions } from "./transactions.selector";
 
 const UNCATEGORIZED_LABEL = "Uncategorized";
@@ -18,6 +18,7 @@ export interface TransactionListCriteria {
 export interface TransactionListItem {
   readonly transaction: Transaction;
   readonly categoryName: string;
+  readonly subcategoryName: string | null;
   readonly title: string;
   readonly symbol: string;
 }
@@ -31,14 +32,14 @@ export interface TransactionDayGroup {
 export interface TransactionMonthGroup {
   readonly monthKey: string;
   readonly label: string;
-  readonly netInCents: number;
+  readonly totals: { currencyCode: string; amount: number }[];
   readonly days: TransactionDayGroup[];
 }
 
 interface MutableTransactionMonthGroup {
   readonly monthKey: string;
   readonly label: string;
-  netInCents: number;
+  totals: Map<string, number>;
   readonly daysByKey: Map<string, TransactionDayGroup>;
 }
 
@@ -48,8 +49,9 @@ export const selectTransactionListGroups = (
   createSelector(
     selectTransactions,
     selectCategory,
+    selectSubcategories,
     selectAppSettings,
-    (transactions, categories, settings): TransactionMonthGroup[] => {
+    (transactions, categories, subcategories, settings): TransactionMonthGroup[] => {
       const locale = settings.locale || "en-US";
 
       const normalizedSearch = criteria.searchQuery
@@ -59,6 +61,8 @@ export const selectTransactionListGroups = (
       const categoriesById = new Map(
         categories.map((category) => [category.id, category.name]),
       );
+
+      const subcategoriesById = new Map(subcategories.map((item) => [item.id, item.name]));
 
       const visibleTransactions = transactions
         .filter(
@@ -91,6 +95,7 @@ export const selectTransactionListGroups = (
           return {
             transaction,
             categoryName,
+            subcategoryName: transaction.subcategoryId ? subcategoriesById.get(transaction.subcategoryId) ?? null : null,
             title,
             symbol,
           };
@@ -104,6 +109,9 @@ export const selectTransactionListGroups = (
             item.title,
             item.categoryName,
             item.transaction.description,
+            item.subcategoryName,
+            ...item.transaction.tags,
+            item.transaction.currencyCode,
             item.transaction.type,
           ]
             .join(" ")
@@ -137,17 +145,18 @@ export const selectTransactionListGroups = (
           month = {
             monthKey,
             label: formatMonthLabel(monthKey, locale),
-            netInCents: 0,
+            totals: new Map<string, number>(),
             daysByKey: new Map<string, TransactionDayGroup>(),
           };
 
           months.set(monthKey, month);
         }
 
-        month.netInCents +=
-          item.transaction.type === "income"
-            ? item.transaction.amountInCents
-            : -item.transaction.amountInCents;
+        const code = item.transaction.currencyCode;
+        const signedAmount = item.transaction.type === "income"
+          ? item.transaction.amountInCents
+          : -item.transaction.amountInCents;
+        month.totals.set(code, (month.totals.get(code) ?? 0) + signedAmount);
 
         let day = month.daysByKey.get(dateKey);
 
@@ -167,7 +176,7 @@ export const selectTransactionListGroups = (
       return Array.from(months.values()).map((month) => ({
         monthKey: month.monthKey,
         label: month.label,
-        netInCents: month.netInCents,
+        totals: Array.from(month.totals, ([currencyCode, amount]) => ({ currencyCode, amount })).sort((a, b) => a.currencyCode.localeCompare(b.currencyCode)),
         days: Array.from(month.daysByKey.values()),
       }));
     },

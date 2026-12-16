@@ -61,11 +61,21 @@
             {{ summary.transactionCount }} {{ summary.transactionCount === 1 ?
             "transaction" : "transactions" }}
           </span>
+          @if (summary.category.note) {
+          <span class="block truncate text-sm text-(--tui-text-secondary)">{{ summary.category.note }}</span>
+          }
+          @if (summary.subcategories.length) {
+          <span class="block truncate text-sm text-(--tui-text-secondary)">{{ summary.subcategories.join(" · ") }}</span>
+          }
         </span>
 
-        <strong class="category-total" [attr.data-type]="selectedType()">
-          {{ summary.totalInCents | amount | currency: "EUR" }}
-        </strong>
+        <div class="flex flex-col items-end gap-1">
+          @for (total of summary.totals; track total.currencyCode) {
+          <strong class="category-total" [attr.data-type]="selectedType()">
+            {{ total.amount | amount: total.currencyCode | currency: total.currencyCode }}
+          </strong>
+          }
+        </div>
       </div>
       <div tuiSwipeAction class="flex flex-row gap-2 px-2">
         <button

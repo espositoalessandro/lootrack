@@ -1,6 +1,6 @@
 import { createReducer, on } from "@ngrx/store";
 
-import type { Category } from "../../core/models/models";
+import type { Category, Subcategory } from "../../core/models/models";
 import {
   addCategory,
   addCategoryFailure,
@@ -21,12 +21,14 @@ import {
 
 export interface CategoriesState {
   items: Category[];
+  subcategories: Subcategory[];
   loading: boolean;
   error: string | null;
 }
 
 export const initialCategoriesState: CategoriesState = {
   items: [],
+  subcategories: [],
   loading: false,
   error: null,
 };
@@ -40,9 +42,10 @@ export const categoriesReducer = createReducer(
     error: null,
   })),
 
-  on(loadCategoriesSuccess, (state, { categories }) => ({
+  on(loadCategoriesSuccess, (state, { categories, subcategories }) => ({
     ...state,
     items: categories,
+    subcategories,
     loading: false,
     error: null,
   })),
@@ -59,9 +62,10 @@ export const categoriesReducer = createReducer(
     error: null,
   })),
 
-  on(addCategorySuccess, (state, { category }) => ({
+  on(addCategorySuccess, (state, { category, subcategories }) => ({
     ...state,
     items: [category, ...state.items],
+    subcategories: mergeSubcategories(state.subcategories, subcategories),
     loading: false,
     error: null,
   })),
@@ -81,6 +85,7 @@ export const categoriesReducer = createReducer(
   on(deleteCategorySuccess, (state, { id }) => ({
     ...state,
     items: state.items.filter((category) => category.id !== id),
+    subcategories: state.subcategories.filter((item) => item.categoryId !== id),
     loading: false,
     error: null,
   })),
@@ -97,8 +102,9 @@ export const categoriesReducer = createReducer(
     error: null,
   })),
 
-  on(updateCategorySuccess, (state, { updatedCategory }) => ({
+  on(updateCategorySuccess, (state, { updatedCategory, subcategories }) => ({
     ...state,
+    subcategories: mergeSubcategories(state.subcategories, subcategories),
     items: state.items.map((item) =>
       item.id === updatedCategory.id ? updatedCategory : item,
     ),
@@ -130,3 +136,12 @@ export const categoriesReducer = createReducer(
     error,
   })),
 );
+
+function mergeSubcategories(current: Subcategory[], changes: Subcategory[]): Subcategory[] {
+  const items = new Map(current.map((item) => [item.id, item]));
+  for (const change of changes) {
+    if (change.deletedAt !== null) items.delete(change.id);
+    else items.set(change.id, change);
+  }
+  return [...items.values()];
+}

@@ -121,7 +121,7 @@ export class SyncEffects {
         exhaustMap(() =>
           this.dialogs
             .open(
-              "Connect synchronization from the Settings menu before syncing.",
+              "Cloud synchronization is temporarily disabled while the Google Sheets schema is updated. Local changes are preserved.",
               {
                 label: "Synchronization not connected",
                 size: "s",

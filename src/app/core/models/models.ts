@@ -1,6 +1,6 @@
 /************************** SYNC **************************************/
 
-export type SyncEntityType = "transaction" | "category";
+export type SyncEntityType = "transaction" | "category" | "subcategory";
 export type SyncOperation = "upsert" | "delete";
 
 export interface SyncMetadata {
@@ -62,6 +62,7 @@ export interface SyncProvider {
 export interface LocalSyncSnapshot {
   readonly transactions: readonly Transaction[];
   readonly categories: readonly Category[];
+  readonly subcategories: readonly Subcategory[];
   readonly mutations: readonly SyncMutation[];
 }
 
@@ -70,7 +71,7 @@ export interface LocalSyncChanges {
   readonly mutationIdsToAcknowledge: readonly string[];
 }
 
-export type RemoteEntity = Transaction | Category;
+export type RemoteEntity = Transaction | Category | Subcategory;
 
 export type SyncConflictReason =
   "diverged" | "remote-missing" | "invalid-local-chain";
@@ -134,8 +135,12 @@ export type TransactionType = "expense" | "income";
 
 export interface Transaction extends Entity {
   type: TransactionType;
+  /** Integer amount in the currency's minor units (legacy field name). */
   amountInCents: number;
+  currencyCode: string;
   description: string;
+  subcategoryId: string | null;
+  tags: string[];
   occurredOn: string;
   categoryId: string | null;
 }
@@ -152,8 +157,12 @@ export type CategoryAssignment =
 export interface AddTransaction {
   type: TransactionType;
   category: CategoryAssignment;
+  /** Integer amount in the currency's minor units (legacy field name). */
   amountInCents: number;
+  currencyCode: string;
   description: string;
+  subcategoryId: string | null;
+  tags: string[];
   occurredOn: string;
 }
 export type UpdateTransaction = AddTransaction;
@@ -161,22 +170,38 @@ export type UpdateTransaction = AddTransaction;
 export interface Category extends Entity {
   type: TransactionType;
   name: string;
+  note: string;
+}
+
+export interface Subcategory extends Entity {
+  categoryId: string;
+  name: string;
+}
+
+export interface SubcategoryDraft {
+  id: string;
+  name: string;
 }
 
 export interface AddCategory {
   name: string;
   type: TransactionType;
+  note: string;
+  subcategories: SubcategoryDraft[];
   transactionIds?: string[];
 }
 
 export interface UpdateCategory {
   name: string;
   type: TransactionType;
+  note: string;
+  subcategories: SubcategoryDraft[];
   transactionIds?: string[];
 }
 
 export interface CategoryMutationResult {
   category: Category;
+  subcategories: Subcategory[];
   transactions?: Transaction[];
 }
 

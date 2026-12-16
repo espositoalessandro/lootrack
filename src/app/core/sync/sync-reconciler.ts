@@ -1,5 +1,6 @@
 import {
   Category,
+  Subcategory,
   LocalSyncSnapshot,
   RemoteSyncRecord,
   RemoteSyncSnapshot,
@@ -12,7 +13,7 @@ import {
 
 import { Injectable } from "@angular/core";
 
-type LocalEntity = Transaction | Category;
+type LocalEntity = Transaction | Category | Subcategory;
 
 interface LocalEntityReference {
   readonly entityType: SyncEntityType;
@@ -68,6 +69,13 @@ export function reconcileSyncSnapshots(
     localEntities.set(entityKey("category", category.id), {
       entityType: "category",
       entity: category,
+    });
+  }
+
+  for (const subcategory of local.subcategories) {
+    localEntities.set(entityKey("subcategory", subcategory.id), {
+      entityType: "subcategory",
+      entity: subcategory,
     });
   }
 

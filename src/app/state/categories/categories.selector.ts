@@ -7,7 +7,8 @@ import { selectTransactions } from "../transactions/transactions.selector";
 export interface CategorySummary {
   readonly category: Category;
   readonly transactionCount: number;
-  readonly totalInCents: number;
+  readonly totals: { currencyCode: string; amount: number }[];
+  readonly subcategories: string[];
 }
 
 export const selectCategoryState =
@@ -16,6 +17,11 @@ export const selectCategoryState =
 export const selectCategory = createSelector(
   selectCategoryState,
   (state) => state.items,
+);
+
+export const selectSubcategories = createSelector(
+  selectCategoryState,
+  (state) => state.subcategories,
 );
 
 export const selectCategoryLoading = createSelector(
@@ -42,7 +48,8 @@ export const selectCategorySummariesByType = (type: TransactionType) =>
   createSelector(
     selectCategoriesByType(type),
     selectTransactions,
-    (categories, transactions): CategorySummary[] =>
+    selectSubcategories,
+    (categories, transactions, subcategories): CategorySummary[] =>
       categories
         .map((category) => {
           const categoryTransactions = transactions.filter(
@@ -51,13 +58,19 @@ export const selectCategorySummariesByType = (type: TransactionType) =>
               transaction.categoryId === category.id,
           );
 
+          const totals = new Map<string, number>();
+          for (const transaction of categoryTransactions) {
+            const code = transaction.currencyCode;
+            totals.set(code, (totals.get(code) ?? 0) + transaction.amountInCents);
+          }
+
           return {
             category,
             transactionCount: categoryTransactions.length,
-            totalInCents: categoryTransactions.reduce(
-              (total, transaction) => total + transaction.amountInCents,
-              0,
-            ),
+            totals: Array.from(totals, ([currencyCode, amount]) => ({ currencyCode, amount }))
+              .sort((a, b) => a.currencyCode.localeCompare(b.currencyCode)),
+            subcategories: subcategories.filter((item) => item.categoryId === category.id)
+              .map((item) => item.name).sort((a, b) => a.localeCompare(b)),
           };
         })
         .sort((a, b) => a.category.name.localeCompare(b.category.name)),

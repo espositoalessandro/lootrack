@@ -37,6 +37,7 @@ import { filter, startWith, take } from "rxjs";
 import type {
   AddCategory,
   Category,
+  SubcategoryDraft,
   TransactionType,
   UpdateCategory,
 } from "../../core/models/models";
@@ -57,6 +58,7 @@ import {
 import {
   selectCategoryById,
   selectCategoryLoading,
+  selectSubcategories,
 } from "../../state/categories/categories.selector";
 import { AmountPipe } from "../../shared/pipes/amount-pipe";
 
@@ -113,6 +115,8 @@ export class NewCategory implements OnInit {
       validators: [Validators.required],
     }),
 
+    note: new FormControl("", { nonNullable: true }),
+
     type: new FormControl<TransactionType>(this.initialType, {
       nonNullable: true,
     }),
@@ -140,6 +144,27 @@ export class NewCategory implements OnInit {
     },
   );
 
+  protected readonly subcategoryDrafts = signal<SubcategoryDraft[]>([]);
+  private readonly subcategories = this.store.selectSignal(selectSubcategories);
+
+  protected addSubcategory(): void {
+    this.subcategoryDrafts.update((items) => [...items, { id: crypto.randomUUID(), name: "" }]);
+  }
+
+  protected renameSubcategory(id: string, event: Event): void {
+    const name = (event.target as HTMLInputElement).value;
+    this.subcategoryDrafts.update((items) => items.map((item) => item.id === id ? { ...item, name } : item));
+  }
+
+  protected removeSubcategory(id: string): void {
+    this.subcategoryDrafts.update((items) => items.filter((item) => item.id !== id));
+  }
+
+  protected readonly invalidSubcategories = computed(() => {
+    const names = this.subcategoryDrafts().map((item) => item.name.trim().toLocaleLowerCase());
+    return names.some((name) => !name) || new Set(names).size !== names.length;
+  });
+
   protected readonly selectedTransactionIds = signal<string[]>([]);
 
   private readonly transactionsWithoutCategories = this.store.selectSignal(
@@ -166,11 +191,15 @@ export class NewCategory implements OnInit {
     );
   });
 
-  protected readonly selectedTotalInCents = computed(() => {
+  protected readonly selectedTotals = computed(() => {
     const selectedIds = new Set(this.selectedTransactionIds());
-    return this.availableTransactions()
-      .filter((transaction) => selectedIds.has(transaction.id))
-      .reduce((total, transaction) => total + transaction.amountInCents, 0);
+    const totals = new Map<string, number>();
+    for (const transaction of this.availableTransactions()) {
+      if (!selectedIds.has(transaction.id)) continue;
+      const code = transaction.currencyCode;
+      totals.set(code, (totals.get(code) ?? 0) + transaction.amountInCents);
+    }
+    return Array.from(totals, ([currencyCode, amount]) => ({ currencyCode, amount }));
   });
 
   private readonly availableTransactions = computed(() => {
@@ -185,6 +214,7 @@ export class NewCategory implements OnInit {
   );
   protected readonly categoriesLoading = this.store.selectSignal(
     selectCategoryLoading,
+  selectSubcategories,
   );
 
   private readonly categoryTypeDisabledEffect = effect(() => {
@@ -251,6 +281,8 @@ export class NewCategory implements OnInit {
       )
       .subscribe((category) => {
         this.form.controls.name.setValue(category.name);
+        this.form.controls.note.setValue(category.note);
+        this.subcategoryDrafts.set(this.subcategories().filter((item) => item.categoryId === category.id).map(({ id, name }) => ({ id, name })));
         this.form.controls.type.setValue(category.type);
       });
   }
@@ -293,7 +325,7 @@ export class NewCategory implements OnInit {
   }
 
   protected onSubmit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.invalidSubcategories()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -304,6 +336,8 @@ export class NewCategory implements OnInit {
     if (this.categoryId) {
       const changes: UpdateCategory = {
         name: formValue.name,
+        note: formValue.note,
+        subcategories: this.subcategoryDrafts(),
         type: formValue.type,
         transactionIds,
       };
@@ -318,6 +352,8 @@ export class NewCategory implements OnInit {
 
     const newCategory: AddCategory = {
       name: formValue.name,
+      note: formValue.note,
+      subcategories: this.subcategoryDrafts(),
       type: formValue.type,
       transactionIds,
     };
