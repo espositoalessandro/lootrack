@@ -214,7 +214,6 @@ export class NewCategory implements OnInit {
   );
   protected readonly categoriesLoading = this.store.selectSignal(
     selectCategoryLoading,
-  selectSubcategories,
   );
 
   private readonly categoryTypeDisabledEffect = effect(() => {
