@@ -25,9 +25,35 @@
   <section class="flex flex-col gap-3">
     <h2 class="text-sm font-medium text-(--tui-text-secondary)">Sync</h2>
 
-    <p class="text-sm text-(--tui-text-secondary)">
-      Cloud synchronization is temporarily disabled while the Google Sheets schema is updated. Changes are saved on this device.
-    </p>
+    <button
+      tuiButton
+      type="button"
+      appearance="secondary"
+      iconStart="@tui.cloud"
+      [disabled]="syncStatus() === 'connecting' || synchronizing()"
+      (click)="connectSynchronization()"
+    >
+      @switch (syncStatus()) {
+        @case ('connecting') { Connecting… }
+        @case ('connected') { Reconnect Google Sheets }
+        @default { Connect Google Sheets }
+      }
+    </button>
+
+    <button
+      tuiButton
+      type="button"
+      appearance="primary"
+      iconStart="@tui.refresh-cw"
+      [disabled]="syncStatus() !== 'connected' || synchronizing()"
+      (click)="synchronize()"
+    >
+      {{ synchronizing() ? "Synchronizing…" : "Synchronize now" }}
+    </button>
+
+    @if (syncError(); as error) {
+    <p class="text-sm text-(--tui-status-negative)" role="alert">{{ error }}</p>
+    }
 
     <a
       tuiButton

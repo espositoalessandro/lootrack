@@ -7,6 +7,8 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { Store } from "@ngrx/store";
 import { BUILD_INFO } from "../../core/generated/build-info";
 import { updateAppSettings } from "../../state/app-settings/app-settings.actions";
+import { connectSync, synchronize } from "../../state/sync/sync.actions";
+import { selectSyncConnectionStatus, selectSyncError, selectSynchronizing } from "../../state/sync/sync.selector";
 
 @Component({
   selector: "app-settings",
@@ -20,6 +22,17 @@ export class Settings {
   protected readonly settings = this.store.selectSignal(selectAppSettings);
   protected readonly currencyCodes = currencyCodes;
   protected readonly buildInfo = BUILD_INFO;
+  protected readonly syncStatus = this.store.selectSignal(selectSyncConnectionStatus);
+  protected readonly synchronizing = this.store.selectSignal(selectSynchronizing);
+  protected readonly syncError = this.store.selectSignal(selectSyncError);
+
+  protected connectSynchronization(): void {
+    this.store.dispatch(connectSync());
+  }
+
+  protected synchronize(): void {
+    this.store.dispatch(synchronize());
+  }
 
   protected toggleDarkMode(): void {
     const theme = this.darkMode() ? "light" : "dark";

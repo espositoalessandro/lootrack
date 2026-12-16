@@ -16,20 +16,31 @@ export class GoogleSheetsProvider implements SyncProvider {
   private readonly targetService = inject(GoogleSheetsService);
   private readonly sheetsApi = inject(GoogleSheetsClient);
 
+  private connectedTargetId: string | null = null;
+
   async initialize(): Promise<void> {
     await this.authorization.loadLibrary();
   }
 
   async connect(): Promise<void> {
-    this.requireCompatibleSchema();
-    const accessToken = await this.authorization.getAccessToken();
-    await this.targetService.ensureTarget(accessToken);
+    this.connectedTargetId = null;
+    try {
+      await this.authorization.loadLibrary();
+      const accessToken = await this.authorization.getAccessToken();
+      const target = await this.targetService.ensureTarget(accessToken);
+      this.connectedTargetId = target.remoteId;
+    } catch (error) {
+      this.authorization.clearAccessToken();
+      throw error;
+    }
   }
 
   async pull(): Promise<RemoteSyncSnapshot> {
-    this.requireCompatibleSchema();
     const accessToken = await this.authorization.getAccessToken();
     const target = await this.targetService.requireTarget();
+    if (target.remoteId !== this.connectedTargetId) {
+      throw new Error("Connect to the configured workbook before synchronizing");
+    }
 
     return await this.sheetsApi.readLootrackSnapshot(
       accessToken,
@@ -38,10 +49,12 @@ export class GoogleSheetsProvider implements SyncProvider {
   }
 
   async push(request: SyncPushRequest): Promise<SyncPushResult> {
-    this.requireCompatibleSchema();
     const accessToken = await this.authorization.getAccessToken();
 
     const target = await this.targetService.requireTarget();
+    if (target.remoteId !== this.connectedTargetId) {
+      throw new Error("Connect to the configured workbook before synchronizing");
+    }
 
     return this.sheetsApi.pushLootrackMutations(
       accessToken,
@@ -51,14 +64,11 @@ export class GoogleSheetsProvider implements SyncProvider {
   }
 
   async disconnect(): Promise<void> {
+    this.connectedTargetId = null;
     this.authorization.clearAccessToken();
   }
 
   isConnected(): boolean {
-    return false;
-  }
-
-  private requireCompatibleSchema(): void {
-    throw new Error("Synchronization is temporarily disabled while Lootrack upgrades to spreadsheet schema v6. Local changes are preserved.");
+    return this.connectedTargetId !== null && this.authorization.hasValidAccessToken();
   }
 }

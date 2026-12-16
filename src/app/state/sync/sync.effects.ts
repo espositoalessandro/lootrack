@@ -121,7 +121,7 @@ export class SyncEffects {
         exhaustMap(() =>
           this.dialogs
             .open(
-              "Cloud synchronization is temporarily disabled while the Google Sheets schema is updated. Local changes are preserved.",
+              "Connect Google Sheets from Settings before synchronizing. Local changes are preserved.",
               {
                 label: "Synchronization not connected",
                 size: "s",
@@ -130,6 +130,16 @@ export class SyncEffects {
             .pipe(catchError(() => EMPTY)),
         ),
       ),
+    { dispatch: false },
+  );
+
+  readonly showSynchronizationError$ = createEffect(
+    () => this.actions$.pipe(
+      ofType(synchronizeFailure),
+      exhaustMap(({ error }) => this.dialogs.open(error, {
+        label: "Synchronization failed", size: "s",
+      }).pipe(catchError(() => EMPTY))),
+    ),
     { dispatch: false },
   );
 

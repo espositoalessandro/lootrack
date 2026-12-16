@@ -8,6 +8,16 @@ export const selectSyncConnectionStatus = createSelector(
   (state) => state.connectionStatus,
 );
 
+export const selectSynchronizing = createSelector(
+  selectSyncState,
+  (state) => state.synchronizing,
+);
+
+export const selectSyncError = createSelector(
+  selectSyncState,
+  (state) => state.error,
+);
+
 export const selectPendingChanges = createSelector(
   selectSyncState,
   (state) => state.pendingChanges,

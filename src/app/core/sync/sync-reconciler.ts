@@ -149,7 +149,8 @@ export function reconcileSyncSnapshots(
      */
     const remotelyAppliedIndex = remoteRecord
       ? pending.findIndex(
-          (mutation) => mutation.mutationId === remoteRecord.mutationId,
+          (mutation) => mutation.mutationId === remoteRecord.mutationId &&
+            (mutation.expectedRevision ?? 0) + 1 === remoteRecord.revision,
         )
       : -1;
 
