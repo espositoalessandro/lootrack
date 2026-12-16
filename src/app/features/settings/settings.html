@@ -1,0 +1,45 @@
+<section class="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pb-6">
+  <section class="flex flex-col gap-3">
+    <h2 class="text-sm font-medium text-(--tui-text-secondary)">General</h2>
+
+    <button
+      tuiButton
+      type="button"
+      appearance="secondary"
+      [iconStart]="darkMode() ? '@tui.sun' : '@tui.moon'"
+      (click)="toggleDarkMode()"
+    >
+      {{ "header.switchTheme" | transloco }}
+    </button>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="text-sm font-medium text-(--tui-text-secondary)">Sync</h2>
+
+    <button
+      tuiButton
+      type="button"
+      appearance="secondary"
+      iconStart="@tui.cloud"
+      [disabled]="syncStatus() === 'connecting' || syncStatus() === 'connected'"
+      (click)="connectSynchronization()"
+    >
+      @switch (syncStatus()) { @case ('connecting') { {{ 'header.syncConnecting'
+      | transloco }} } @case ('connected') { {{ 'header.syncConnected' |
+      transloco }} } @default { {{ 'header.syncConnect' | transloco }} } }
+    </button>
+
+    <a
+      tuiButton
+      appearance="secondary"
+      iconStart="@tui.refresh-cw"
+      routerLink="/pending-changes"
+    >
+      Pending changes
+    </a>
+  </section>
+
+  <p class="text-center text-sm text-(--tui-text-secondary)">
+    Lootrack v{{ buildInfo.version }}
+  </p>
+</section>

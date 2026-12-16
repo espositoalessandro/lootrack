@@ -13,7 +13,6 @@ import { loadCategories } from "./state/categories/categories.actions";
 import { loadTransactions } from "./state/transactions/transactions.actions";
 import {
   loadAppSettings,
-  updateAppSettings,
 } from "./state/app-settings/app-settings.actions";
 import { selectAppSettings } from "./state/app-settings/app-settings.selector";
 import {
@@ -74,16 +73,6 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     void this.initializeApp();
-  }
-
-  protected toggleDarkMode(): void {
-    const theme = this.settings().theme === "dark" ? "light" : "dark";
-
-    this.store.dispatch(
-      updateAppSettings({
-        newSettings: { theme },
-      }),
-    );
   }
 
   protected requestSynchronization(): void {

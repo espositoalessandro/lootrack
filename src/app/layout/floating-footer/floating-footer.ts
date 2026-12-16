@@ -29,19 +29,15 @@ export class FloatingFooter {
     this.navigation();
     const tree = this.router.parseUrl(this.router.url);
     const primary = tree.root.children[PRIMARY_OUTLET]?.segments[0]?.path ?? "";
-    const sheet = tree.root.children["sheet"]?.segments[0]?.path;
-
-    if (sheet === "new-transactions") {
-      return 0;
-    }
 
     switch (primary) {
       case "":
-        return 1;
       case "list":
+        return 0;
+      case "categories":
+        return 1;
+      case "settings":
         return 2;
-      case "pending-changes":
-        return 3;
       default:
         return Number.NaN;
     }

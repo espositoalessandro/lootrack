@@ -15,17 +15,6 @@
         title="{{'header.back' | transloco}}"
         (click)="goBack()"
       ></button>
-      } @else {
-      <button
-        tuiIconButton
-        tuiSlot="start"
-        type="button"
-        iconStart="@tui.menu"
-        title="{{'header.openMenu' | transloco}}"
-        [tuiDropdown]="menu"
-        [tuiDropdownOpen]="menuOpen()"
-        (tuiDropdownOpenChange)="menuOpen.set($event)"
-      ></button>
       }
 
       <h1 tuiTitle="m">{{ header().title }}</h1>
@@ -50,50 +39,16 @@
       </button>
       }
 
-      <button
+      @if (header().addTransaction) {
+      <a
         tuiIconButton
         tuiSlot="end"
-        type="button"
-        iconStart="@tui.settings"
-        title="{{'header.settings'| transloco}}"
-        [tuiDropdown]="settingsMenu"
-        [tuiDropdownOpen]="menuSettingsOpen()"
-        (tuiDropdownOpenChange)="menuSettingsOpen.set($event)"
-      ></button>
+        iconStart="@tui.plus"
+        title="{{'newTransaction.title' | transloco}}"
+        [attr.aria-label]="'newTransaction.title' | transloco"
+        [routerLink]="[{ outlets: { sheet: ['new-transactions'] } }]"
+      ></a>
+      }
     </tui-app-bar>
   </section>
 </header>
-
-<ng-template #menu let-close>
-  <tui-data-list>
-    <a tuiOption routerLink="/categories" (click)="close()">
-      {{'header.categories'| transloco}}
-    </a>
-  </tui-data-list>
-</ng-template>
-
-<ng-template #settingsMenu>
-  <tui-data-list>
-    <button tuiOption (click)="enableDarkMode()">
-      {{'header.switchTheme'| transloco}} @if (darkMode()) {
-      <tui-icon icon="@tui.sun"></tui-icon>
-      } @else {
-      <tui-icon icon="@tui.moon"></tui-icon>
-      }
-    </button>
-    <button
-      tuiOption
-      type="button"
-      [disabled]="syncStatus() === 'connecting' || syncStatus() === 'connected'"
-      (click)="connectSynchronization()"
-    >
-      @switch (syncStatus()) { @case ('connecting') { {{ 'header.syncConnecting'
-      | transloco }} } @case ('connected') { {{ 'header.syncConnected' |
-      transloco }} } @default { {{ 'header.syncConnect' | transloco }} } }
-    </button>
-
-    <div class="flex w-full justify-center">
-      Lootrack v{{ buildInfo.version }}
-    </div>
-  </tui-data-list>
-</ng-template>

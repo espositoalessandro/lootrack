@@ -74,7 +74,7 @@
       "noMatchesDescription": "Try changing the search text or transaction filter.",
       "clearFilters": "Clear filters",
       "noTransactionsTitle": "No transactions yet",
-      "noTransactionsDescription": "Use the plus button below to record your first transaction."
+      "noTransactionsDescription": "Use the plus button above to record your first transaction."
     }
   }
 }

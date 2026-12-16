@@ -5,24 +5,22 @@
 >
   <a
     tuiTabBarItem
-    icon="@tui.plus"
-    aria-label="Add transaction"
-    [routerLink]="[{ outlets: { sheet: ['new-transactions'] } }]"
-  ></a>
-
-  <a tuiTabBarItem routerLink="/" icon="@tui.home" aria-label="Home"></a>
-
-  <a
-    tuiTabBarItem
     routerLink="/list"
     icon="@tui.list"
     aria-label="Transactions"
-  ></a>
+  >Transactions</a>
 
   <a
     tuiTabBarItem
-    routerLink="/pending-changes"
-    icon="@tui.refresh-cw"
-    aria-label="Sync"
-  ></a>
+    routerLink="/categories"
+    icon="@tui.layout-grid"
+    aria-label="Categories"
+  >Categories</a>
+
+  <a
+    tuiTabBarItem
+    routerLink="/settings"
+    icon="@tui.settings"
+    aria-label="Settings"
+  >Settings</a>
 </nav>

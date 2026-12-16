@@ -1,5 +1,5 @@
 import { Location } from "@angular/common";
-import { Component, inject, output, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   ActivatedRouteSnapshot,
@@ -10,36 +10,28 @@ import {
 } from "@angular/router";
 import { filter } from "rxjs";
 import {
-  TUI_DARK_MODE,
   TUI_LIQUID_GLASS,
   TuiButton,
-  TuiDataList,
-  TuiDropdown,
-  TuiIcon,
-  TuiOption,
   TuiTitle,
 } from "@taiga-ui/core";
 import { TuiAppBar } from "@taiga-ui/layout";
 import { TuiPlatform } from "@taiga-ui/cdk";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { BUILD_INFO } from "../../core/generated/build-info";
 import { Store } from "@ngrx/store";
 import {
   selectHasConflicts,
   selectPendingEntityCount,
-  selectSyncConnectionStatus,
 } from "../../state/sync/sync.selector";
-import { connectSync } from "../../state/sync/sync.actions";
 import { TuiBadgeNotification } from "@taiga-ui/kit";
 
 interface HeaderConfig {
   readonly title: string;
-  readonly leading: "menu" | "back";
+  readonly leading?: "back";
+  readonly addTransaction?: boolean;
 }
 
 const DEFAULT_HEADER: HeaderConfig = {
   title: "Lootrack",
-  leading: "menu",
 };
 
 @Component({
@@ -49,11 +41,7 @@ const DEFAULT_HEADER: HeaderConfig = {
     TuiAppBar,
     TuiPlatform,
     TuiTitle,
-    TuiDropdown,
-    TuiOption,
-    TuiDataList,
     RouterLink,
-    TuiIcon,
     TranslocoPipe,
     TuiBadgeNotification,
   ],
@@ -66,22 +54,12 @@ export class FloatingHeader {
   private readonly location = inject(Location);
   private readonly store = inject(Store);
 
-  protected readonly menuOpen = signal(false);
   protected readonly header = signal<HeaderConfig>(DEFAULT_HEADER);
-  protected readonly menuSettingsOpen = signal(false);
-  protected readonly darkMode = inject(TUI_DARK_MODE);
-
-  protected readonly syncStatus = this.store.selectSignal(
-    selectSyncConnectionStatus,
-  );
   protected readonly pendingCount = this.store.selectSignal(
     selectPendingEntityCount,
   );
-
   protected readonly hasConflicts = this.store.selectSignal(selectHasConflicts);
 
-  protected readonly buildInfo = BUILD_INFO;
-  protected readonly toggleDarkMode = output();
   constructor() {
     this.updateHeader();
 
@@ -93,13 +71,8 @@ export class FloatingHeader {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        this.menuOpen.set(false);
         this.updateHeader();
       });
-  }
-
-  protected enableDarkMode() {
-    this.toggleDarkMode.emit();
   }
 
   protected goBack(): void {
@@ -111,11 +84,7 @@ export class FloatingHeader {
       return;
     }
 
-    void this.router.navigateByUrl("/");
-  }
-
-  protected connectSynchronization(): void {
-    this.store.dispatch(connectSync());
+    void this.router.navigateByUrl("/settings");
   }
 
   private updateHeader(): void {

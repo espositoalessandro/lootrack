@@ -3,7 +3,8 @@ import { Routes } from "@angular/router";
 export const routes: Routes = [
   {
     path: "",
-    loadComponent: () => import("./features/home/home").then((m) => m.Home),
+    pathMatch: "full",
+    redirectTo: "list",
   },
   {
     path: "new-transactions",
@@ -31,7 +32,7 @@ export const routes: Routes = [
       import("./features/transaction-list/transaction-list").then(
         (m) => m.TransactionList,
       ),
-    data: { header: { title: "Transactions" } },
+    data: { header: { title: "Transactions", addTransaction: true } },
   },
   {
     path: "categories",
@@ -40,9 +41,14 @@ export const routes: Routes = [
     data: {
       header: {
         title: "Categories",
-        leading: "back",
       },
     },
+  },
+  {
+    path: "settings",
+    loadComponent: () =>
+      import("./features/settings/settings").then((m) => m.Settings),
+    data: { header: { title: "Settings" } },
   },
   {
     path: "edit-transaction/:id",
@@ -67,6 +73,6 @@ export const routes: Routes = [
   },
   {
     path: "**",
-    redirectTo: "",
+    redirectTo: "list",
   },
 ];
