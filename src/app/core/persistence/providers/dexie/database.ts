@@ -22,8 +22,8 @@ export class Database extends Dexie {
 
   mutations!: EntityTable<StoredSyncMutation, "localSequence">;
 
-  constructor() {
-    super("lootrack");
+  constructor(name = "lootrack") {
+    super(name);
 
     this.version(1).stores({
       transactions:

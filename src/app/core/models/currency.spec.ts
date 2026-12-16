@@ -12,6 +12,13 @@ describe("currency amounts", () => {
     expect(parseAmount("1e3", "EUR")).toBeNull();
   });
 
+  it("rejects unsupported currencies and out-of-range amounts", () => {
+    expect(parseAmount("10", "ZZZ")).toBeNull();
+    expect(parseAmount("-1", "EUR")).toBeNull();
+    expect(parseAmount("10000000000000", "EUR")).toBeNull();
+    expect(parseAmount("9999999999999.99", "EUR")).toBe(999999999999999);
+  });
+
   it("formats minor units for editing", () => {
     expect(amountEntryText(1234, "EUR")).toBe("12.34");
     expect(amountEntryText(1234, "JPY")).toBe("1234");
