@@ -5,6 +5,7 @@ import { SYNC_PROVIDER } from "../models/CONST";
 import { SyncReconciler } from "./sync-reconciler";
 import { SyncRunConflictError } from "../models/errors";
 import { SyncLocalService } from "../services/sync-local.service";
+import { withSyncTargetLock } from "./sync-target-lock";
 
 @Injectable({
   providedIn: "root",
@@ -15,6 +16,11 @@ export class SyncEngine {
   private readonly reconciler = inject(SyncReconciler);
 
   async synchronize(): Promise<void> {
+    return withSyncTargetLock(() => this.runSynchronization());
+  }
+
+  private async runSynchronization(): Promise<void> {
+    if (!this.provider.isConnected()) throw new Error("Connect Google Sheets before synchronizing");
     const localSnapshot = await firstValueFrom(this.localService.getSnapshot());
     const remoteSnapshot = await this.provider.pull();
     const plan = this.reconciler.reconcile(localSnapshot, remoteSnapshot);

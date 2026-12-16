@@ -48,12 +48,14 @@ export interface SyncPushResult {
 export interface SyncTarget {
   id: "active";
   remoteId: string;
+  name?: string;
 }
 
 export interface SyncProvider {
   initialize(): Promise<void>;
   isConnected(): boolean;
   connect(): Promise<void>;
+  selectTarget(): Promise<boolean>;
   pull(): Promise<RemoteSyncSnapshot>;
   push(request: SyncPushRequest): Promise<SyncPushResult>;
   disconnect(): Promise<void>;

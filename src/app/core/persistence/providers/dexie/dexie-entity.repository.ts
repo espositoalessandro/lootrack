@@ -37,6 +37,10 @@ export class DexieEntityRepository<
     return defer(() => this.table.bulkPut([...entities]).then(() => undefined));
   }
 
+  clear(): Observable<void> {
+    return defer(() => this.table.clear());
+  }
+
   delete(key: K): Observable<void> {
     return defer(() => this.table.delete(key));
   }

@@ -3,6 +3,10 @@ import {
   connectSync,
   connectSyncFailure,
   connectSyncSuccess,
+  selectSpreadsheet,
+  selectSpreadsheetCancelled,
+  disconnectSync,
+  disconnectSyncSuccess,
   loadPendingChanges,
   loadPendingChangesFailure,
   loadPendingChangesSuccess,
@@ -44,7 +48,7 @@ export const initialSyncState: SyncState = {
 export const syncReducer = createReducer(
   initialSyncState,
 
-  on(connectSync, (state) => ({
+  on(connectSync, selectSpreadsheet, disconnectSync, (state) => ({
     ...state,
     connectionStatus: "connecting" as const,
     error: null,
@@ -53,6 +57,19 @@ export const syncReducer = createReducer(
   on(connectSyncSuccess, (state) => ({
     ...state,
     connectionStatus: "connected" as const,
+    error: null,
+    conflicts: [],
+  })),
+
+  on(selectSpreadsheetCancelled, (state, { connected }) => ({
+    ...state,
+    connectionStatus: connected ? "connected" as const : "disconnected" as const,
+    error: null,
+  })),
+
+  on(disconnectSyncSuccess, (state) => ({
+    ...state,
+    connectionStatus: "disconnected" as const,
     error: null,
   })),
 

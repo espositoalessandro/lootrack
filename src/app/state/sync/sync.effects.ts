@@ -15,6 +15,10 @@ import {
   connectSync,
   connectSyncFailure,
   connectSyncSuccess,
+  selectSpreadsheet,
+  selectSpreadsheetCancelled,
+  disconnectSync,
+  disconnectSyncSuccess,
   loadPendingChanges,
   loadPendingChangesFailure,
   loadPendingChangesSuccess,
@@ -57,11 +61,21 @@ export class SyncEffects {
 
   readonly connect$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(connectSync),
+      ofType(connectSync, selectSpreadsheet, disconnectSync),
 
-      exhaustMap(() =>
-        defer(() => this.syncProvider.connect()).pipe(
-          map(() => connectSyncSuccess()),
+      exhaustMap((action) =>
+        defer(async () => {
+          if (action.type === disconnectSync.type) {
+            await this.syncProvider.disconnect();
+            return disconnectSyncSuccess();
+          }
+          if (action.type === selectSpreadsheet.type) {
+            const selected = await this.syncProvider.selectTarget();
+            return selected ? connectSyncSuccess() : selectSpreadsheetCancelled({ connected: this.syncProvider.isConnected() });
+          }
+          await this.syncProvider.connect();
+          return connectSyncSuccess();
+        }).pipe(
 
           catchError((error: unknown) =>
             of(
@@ -166,7 +180,7 @@ export class SyncEffects {
 
   readonly reloadLocalStateAfterSync$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(synchronizeSuccess, resolveSyncConflictSuccess),
+      ofType(synchronizeSuccess, resolveSyncConflictSuccess, connectSyncSuccess),
       concatMap(() => [
         loadTransactions(),
         loadCategories(),

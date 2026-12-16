@@ -10,6 +10,7 @@ import {
   RemoteEntity,
   RemoteSyncRecord,
   SyncMutation,
+  SyncTarget,
   Transaction,
 } from "../models/models";
 import { PERSISTENCE_PROVIDER } from "../persistence/providers/provider.models";
@@ -29,6 +30,37 @@ export class SyncLocalService {
           subcategories: db.subcategories.getAll(),
           mutations: db.mutations.getPending(),
         }),
+    );
+  }
+
+  /** Replace the local cache and its destination together; never discard an outbox. */
+  replaceTarget(target: SyncTarget, records: readonly RemoteSyncRecord[], previousId: string | null): Observable<void> {
+    const plan = this.buildApplyPlan(records, []);
+    return this.persistenceProvider.doTransaction(
+      "readwrite",
+      ["syncTargets", "transactions", "categories", "subcategories", "mutations"],
+      (db) => forkJoin({
+        previous: db.syncTargets.get("active"),
+        pending: db.mutations.getPending(),
+      }).pipe(
+        switchMap(({ previous, pending }) => {
+          if ((previous?.remoteId ?? null) !== previousId) {
+            throw new Error("The selected spreadsheet changed. Reopen Settings and try again.");
+          }
+          if (pending.length) {
+            throw new Error("Synchronize pending changes before changing spreadsheets. No local data was removed.");
+          }
+          return db.transactions.clear().pipe(
+            switchMap(() => db.categories.clear()),
+            switchMap(() => db.subcategories.clear()),
+            switchMap(() => db.transactions.putMany(plan.transactions)),
+            switchMap(() => db.categories.putMany(plan.categories)),
+            switchMap(() => db.subcategories.putMany(plan.subcategories)),
+            switchMap(() => db.syncTargets.put(target)),
+            map(() => undefined),
+          );
+        }),
+      ),
     );
   }
 

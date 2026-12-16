@@ -8,6 +8,14 @@ import { ConflictResolution } from "../../core/services/conflict-resolution.serv
 
 export const connectSync = createAction("[Sync] Connect Requested");
 
+export const selectSpreadsheet = createAction("[Sync] Select Spreadsheet Requested");
+export const disconnectSync = createAction("[Sync] Disconnect Requested");
+export const disconnectSyncSuccess = createAction("[Sync Provider] Disconnected");
+export const selectSpreadsheetCancelled = createAction(
+  "[Sync Provider] Selection Cancelled",
+  props<{ connected: boolean }>(),
+);
+
 export const connectSyncSuccess = createAction(
   "[Sync Provider] Connect Succeeded",
 );

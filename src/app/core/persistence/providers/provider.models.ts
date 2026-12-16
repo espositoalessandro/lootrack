@@ -29,6 +29,7 @@ export interface PersistenceStore<T, K> {
   put(entity: T): Observable<K>;
   putMany(entities: readonly T[]): Observable<void>;
   delete(key: K): Observable<void>;
+  clear(): Observable<void>;
 }
 
 export interface PersistenceContext {

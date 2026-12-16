@@ -25,12 +25,52 @@
   <section class="flex flex-col gap-3">
     <h2 class="text-sm font-medium text-(--tui-text-secondary)">Sync</h2>
 
+    <div class="flex flex-col gap-1">
+      <span class="text-sm text-(--tui-text-secondary)">Selected spreadsheet</span>
+      @if (selectedTarget(); as target) {
+      <a class="break-all" [href]="'https://docs.google.com/spreadsheets/d/' + target.remoteId + '/edit'" target="_blank" rel="noopener noreferrer">{{ target.name || target.remoteId }}</a>
+      } @else {
+      <span>No spreadsheet selected</span>
+      }
+    </div>
+
+    @if (!pickerApiKey() || pickerSettingsOpen()) {
+    <label class="flex flex-col gap-2">
+      <span>Google Picker browser API key</span>
+      <input class="rounded-lg border border-(--tui-border-normal) bg-(--tui-background-base) p-2" type="password" autocomplete="off" [value]="pickerApiKey()" (change)="savePickerKey($event)" />
+      <span class="text-sm text-(--tui-text-secondary)">Use a restricted browser API key from the Lootrack Google Cloud project. The key stays in this browser.</span>
+    </label>
+    } @else {
+    <button tuiButton type="button" appearance="secondary" size="s" (click)="pickerSettingsOpen.set(true)">Picker configuration</button>
+    }
+
+    @if (pickerSettingsError(); as error) {
+    <p class="text-sm text-(--tui-status-negative)" role="alert">{{ error }}</p>
+    }
+
+    @if (confirmingSelection()) {
+    <p class="text-sm text-(--tui-text-secondary)">Selecting a different spreadsheet replaces the local cache with its contents. Pending changes prevent switching; no remote data will be overwritten. Close any other Lootrack tabs before continuing.</p>
+    }
+    <button
+      tuiButton
+      type="button"
+      appearance="secondary"
+      iconStart="@tui.folder-open"
+      [disabled]="!pickerApiKey() || syncStatus() === 'connecting' || synchronizing()"
+      (click)="chooseSpreadsheet()"
+    >
+      {{ confirmingSelection() ? "Continue to Google Picker" : selectedTarget() ? "Change spreadsheet" : "Select spreadsheet" }}
+    </button>
+    @if (confirmingSelection()) {
+    <button tuiButton type="button" appearance="secondary" size="s" (click)="confirmingSelection.set(false)">Cancel</button>
+    }
+
     <button
       tuiButton
       type="button"
       appearance="secondary"
       iconStart="@tui.cloud"
-      [disabled]="syncStatus() === 'connecting' || synchronizing()"
+      [disabled]="!selectedTarget() || syncStatus() === 'connecting' || synchronizing()"
       (click)="connectSynchronization()"
     >
       @switch (syncStatus()) {
@@ -50,6 +90,10 @@
     >
       {{ synchronizing() ? "Synchronizing…" : "Synchronize now" }}
     </button>
+
+    @if (syncStatus() === 'connected') {
+    <button tuiButton type="button" appearance="secondary-destructive" [disabled]="synchronizing()" (click)="disconnectSynchronization()">Disconnect</button>
+    }
 
     @if (syncError(); as error) {
     <p class="text-sm text-(--tui-status-negative)" role="alert">{{ error }}</p>
