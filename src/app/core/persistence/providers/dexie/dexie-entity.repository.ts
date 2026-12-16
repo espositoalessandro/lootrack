@@ -1,5 +1,5 @@
 import { IndexableType, Table } from "dexie";
-import { defer, Observable } from "rxjs";
+import { defer, Observable, of } from "rxjs";
 
 import { PersistenceStore } from "../provider.models";
 
@@ -30,13 +30,11 @@ export class DexieEntityRepository<
   }
 
   putMany(entities: readonly T[]): Observable<void> {
-    return defer(async () => {
-      if (entities.length === 0) {
-        return;
-      }
+    if (entities.length === 0) {
+      return of(undefined);
+    }
 
-      await this.table.bulkPut([...entities]);
-    });
+    return defer(() => this.table.bulkPut([...entities]).then(() => undefined));
   }
 
   delete(key: K): Observable<void> {
